@@ -1,4 +1,4 @@
-local breader = require('bitreader')
+local struct = require('struct')
 local imgui = require('imgui')
 local TextureManager = require('libs.texturemanager')
 local tooltips = require('modules.satchel.tooltips')
@@ -747,15 +747,12 @@ local function create_item_logic(ctx)
         }
 
         local inv_item = get_inventory_item(slot)
-        if inv_item and inv_item.Extra then
-            local ok, reader = pcall(function()
-                return breader:new(T{}, inv_item.Extra)
-            end)
-            if ok and reader and reader:read(8) == 1 then
-                info.remaining_charges = reader:read(8)
-                local _flags = reader:read(16)
-                local time_value1 = reader:read(32)
-                local time_value2 = reader:read(32)
+        local extra = inv_item and inv_item.Extra
+        if type(extra) == 'string' and #extra >= 12 then
+            if extra:byte(1) == 1 then
+                info.remaining_charges = extra:byte(2)
+                local time_value1 = struct.unpack('I4', extra, 5)
+                local time_value2 = struct.unpack('I4', extra, 9)
 
                 if time and time.game_time_diff then
                     local use_delay = tonumber(time.game_time_diff(time_value1)) or 0
